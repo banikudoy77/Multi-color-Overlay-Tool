@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi Overlay Tool with Colors</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+    #canvas { border: 1px solid #ccc; margin-top: 20px; cursor: crosshair; }
+    .btn { margin: 10px; padding: 10px 20px; background: #007BFF; color: #fff; border: none; cursor: pointer; }
+    .btn:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+  <h1>Multi Overlay Tool</h1>
+  <p>Upload an image, add as many overlay texts as you want, choose colors, drag them anywhere, remove overlays, and download instantly.</p>
+
+  <!-- Upload -->
+  <input type="file" id="upload" accept="image/*"><br>
+
+  <!-- Overlay Text + Color -->
+  <input type="text" id="overlayText" placeholder="Enter overlay text">
+  <input type="color" id="overlayColor" value="#ff0000"><br>
+  <button class="btn" onclick="addOverlay()">Add Overlay</button>
+  <button class="btn" onclick="removeOverlay()">Remove Selected Overlay</button>
+  <button class="btn" onclick="download()">Download</button>
+
+  <!-- Canvas -->
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const upload = document.getElementById('upload');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let img = null;
+    let overlays = [];
+    let selectedOverlay = null;
+    let draggingOverlay = null;
+
+    // Upload image
+    upload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        img = new Image();
+        img.onload = function() {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          redraw();
+        }
+        img.src = event.target.result;
+      }
+      reader.readAsDataURL(file);
+    });
+
+    // Add overlay text with color
+    function addOverlay() {
+      const text = document.getElementById('overlayText').value;
+      const color = document.getElementById('overlayColor').value;
+      if (text) {
+        overlays.push({ text: text, x: 50, y: 50, color: color });
+        redraw();
+      }
+    }
+
+    // Remove selected overlay
+    function removeOverlay() {
+      if (selectedOverlay) {
+        overlays = overlays.filter(o => o !== selectedOverlay);
+        selectedOverlay = null;
+        redraw();
+      } else {
+        alert("Click on an overlay to select it, then press Remove.");
+      }
+    }
+
+    // Redraw canvas
+    function redraw() {
+      if (!img) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      ctx.font = "40px Arial";
+      overlays.forEach(o => {
+        ctx.fillStyle = (o === selectedOverlay) ? "blue" : o.color;
+        ctx.fillText(o.text, o.x, o.y);
+      });
+    }
+
+    // Select and drag overlays
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      selectedOverlay = null;
+      overlays.forEach(o => {
+        const width = ctx.measureText(o.text).width;
+        const height = 40;
+        if (mouseX >= o.x && mouseX <= o.x + width &&
+            mouseY >= o.y - height && mouseY <= o.y) {
+          selectedOverlay = o;
+          draggingOverlay = o;
+        }
+      });
+      redraw();
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (draggingOverlay) {
+        const rect = canvas.getBoundingClientRect();
+        draggingOverlay.x = e.clientX - rect.left;
+        draggingOverlay.y = e.clientY - rect.top;
+        redraw();
+      }
+    });
+
+    canvas.addEventListener('mouseup', () => { draggingOverlay = null; });
+    canvas.addEventListener('mouseleave', () => { draggingOverlay = null; });
+
+    // Download output
+    function download() {
+      const link = document.createElement('a');
+      link.download = 'output.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+  </script>
+</body>
+</html>
